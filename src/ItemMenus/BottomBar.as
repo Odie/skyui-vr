@@ -126,12 +126,15 @@ class BottomBar extends MovieClip
 					var EF_HEALTH: Number = 0;
 					var EF_MAGICKA: Number = 1;
 					var EF_STAMINA: Number = 2;
-					if (a_itemUpdateObj.potionType == EF_MAGICKA) 
+					if (a_itemUpdateObj.potionType == EF_MAGICKA) {
 						infoCard.gotoAndStop("MagickaPotion");
-					else if (a_itemUpdateObj.potionType == EF_STAMINA) 
+					}
+					else if (a_itemUpdateObj.potionType == EF_STAMINA) {
 						infoCard.gotoAndStop("StaminaPotion");
-					else if (a_itemUpdateObj.potionType == EF_HEALTH) 
+					}
+					else if (a_itemUpdateObj.potionType == EF_HEALTH) {
 						infoCard.gotoAndStop("HealthPotion");
+					}
 					break;
 					
 				case Inventory.ICT_SPELL_DEFAULT:
@@ -370,41 +373,61 @@ class BottomBar extends MovieClip
 	public function updateFrostfallValues(a_itemUpdateObj: Object): Void
 	{
 		var infoCard = playerInfoCard;
+		var strWarmth: String = "";  // init to empty string to support changes below
+		var strCoverage: String = "";
 
-		var strWarmth: String = _currentTotalWarmth.toString();
+		// Shouldn't need this, but for some reason 'undefined' is getting through
+		if (_currentTotalWarmth !== undefined  && _lastWarmthDelta !== undefined) {
+			strWarmth = _currentTotalWarmth.toString();
+		}
+
 		if (a_itemUpdateObj.currentArmorWarmth !== undefined) {
 			var iWarmthDelta = a_itemUpdateObj.warmth - a_itemUpdateObj.currentArmorWarmth;
-			// skse.Log("a_itemUpdateObj.warmth is " + a_itemUpdateObj.warmth + ", a_itemUpdateObj.currentArmorWarmth is " + a_itemUpdateObj.currentArmorWarmth);
 			if (iWarmthDelta > 0) {
 				_lastWarmthDelta = " <font color=\'#189515\'>(+" + iWarmthDelta.toString() + ")</font>";
-				strWarmth = strWarmth + _lastWarmthDelta;
+				if (_lastWarmthDelta !== undefined) {
+					strWarmth = strWarmth + _lastWarmthDelta;
+				}
 			}
 			else if (iWarmthDelta < 0) {
 				_lastWarmthDelta = " <font color=\'#FF0000\'>(" + iWarmthDelta.toString() + ")</font>";
-				strWarmth = strWarmth + _lastWarmthDelta;
+				if (_lastWarmthDelta !== undefined) {
+					strWarmth = strWarmth + _lastWarmthDelta;
+				}
 			}
 			else {
 				_lastWarmthDelta = "";
+				// skse.Log("BottomBar - a_itemUpdateObj.warmth is " + a_itemUpdateObj.warmth + ", a_itemUpdateObj.currentArmorWarmth is " + a_itemUpdateObj.currentArmorWarmth);
+				// skse.Log("BottomBar - Warmth Delta is " + iWarmthDelta)
 			}
 		}
 		infoCard.ExposureProtectionValue.textAutoSize = "shrink";
 		infoCard.ExposureProtectionValue.html = true;
 		infoCard.ExposureProtectionValue.SetText(strWarmth, true);
 
-		var strCoverage: String = _currentTotalCoverage.toString();
+		// Shouldn't need this, but for some reason 'undefined' is getting through
+		if (_currentTotalWarmth !== undefined && _lastCoverageDelta !== undefined) {
+			strCoverage = _currentTotalCoverage.toString();
+		}
+
 		if (a_itemUpdateObj.currentArmorCoverage !== undefined) {
 			var iCoverageDelta = a_itemUpdateObj.coverage - a_itemUpdateObj.currentArmorCoverage;
-			// skse.Log("Coverage Delta is " + iCoverageDelta)
 			if (iCoverageDelta > 0) {
 				_lastCoverageDelta = " <font color=\'#189515\'>(+" + iCoverageDelta.toString() + ")</font>"
-				strCoverage = strCoverage + _lastCoverageDelta;
+				if (_lastCoverageDelta !== undefined) {
+					strCoverage = strCoverage + _lastCoverageDelta;
+				}
 			}
 			else if (iCoverageDelta < 0) {
 				_lastCoverageDelta = " <font color=\'#FF0000\'>(" + iCoverageDelta.toString() + ")</font>"
-				strCoverage = strCoverage + _lastCoverageDelta;
+				if (_lastCoverageDelta !== undefined) {
+					strCoverage = strCoverage + _lastCoverageDelta;
+				}
 			}
 			else {
 				_lastCoverageDelta = "";
+				// skse.Log("BottomBar - a_itemUpdateObj.coverage is " + a_itemUpdateObj.coverage + ", a_itemUpdateObj.currentArmorCoverage is " + a_itemUpdateObj.currentArmorCoverage);
+				// skse.Log("BottomBar - Coverage Delta is " + iCoverageDelta)
 			}
 		}
 		infoCard.RainProtectionValue.textAutoSize = "shrink";
@@ -412,21 +435,40 @@ class BottomBar extends MovieClip
 		infoCard.RainProtectionValue.SetText(strCoverage, true);
 	}
 
+	// possible culprit of '0undefined' (coverage value + undefined) showing in BottomBar
 	private function updateFrostfallWarmthFromStoredValues(): Void
 	{
 		var infoCard = playerInfoCard;
-		var strWarmth: String = _currentTotalWarmth.toString();
-		strWarmth = strWarmth + _lastWarmthDelta;
+		var strWarmth: String = "";
+		
+		if (_currentTotalWarmth !== undefined  && _lastWarmthDelta !== undefined) {
+			strWarmth = _currentTotalWarmth.toString();
+		}
+
+		// Shouldn't need this but 'undefined' is getting through somehow
+		if (_lastWarmthDelta !== undefined) {
+			strWarmth = strWarmth + _lastWarmthDelta;
+		}
+
 		infoCard.ExposureProtectionValue.textAutoSize = "shrink";
 		infoCard.ExposureProtectionValue.html = true;
 		infoCard.ExposureProtectionValue.SetText(strWarmth, true);
 	}
 
+	// possible culprit of '0undefined' (coverage value + undefined) showing in BottomBar
 	private function updateFrostfallCoverageFromStoredValues(): Void
 	{
 		var infoCard = playerInfoCard;		
-		var strCoverage: String = _currentTotalCoverage.toString();
-		strCoverage = strCoverage + _lastCoverageDelta;
+		var strCoverage: String = "";
+
+		if (_currentTotalWarmth !== undefined && _lastCoverageDelta !== undefined) {
+			strCoverage = _currentTotalCoverage.toString();
+		}
+
+		// Shouldn't need this but 'undefined' is getting through somehow
+		if (_lastCoverageDelta !== undefined) {
+			strCoverage = strCoverage + _lastCoverageDelta;
+		}
 		infoCard.RainProtectionValue.textAutoSize = "shrink";
 		infoCard.RainProtectionValue.html = true;
 		infoCard.RainProtectionValue.SetText(strCoverage, true);

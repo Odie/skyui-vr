@@ -5,7 +5,6 @@ import gfx.ui.InputDetails;
 import gfx.io.GameDelegate;
 import Components.DeltaMeter;
 import Shared.GlobalFunc;
-
 //Frostfall
 import skyui.components.list.TabularList;
 
@@ -16,7 +15,7 @@ import skyui.util.Debug;
 class ItemCard extends MovieClip
 {
 	#include "../version.as"
-
+	
 	var ActiveEffectTimeValue: TextField;
 	var ApparelArmorValue: TextField;
 	var ApparelEnchantedLabel: TextField;
@@ -49,7 +48,7 @@ class ItemCard extends MovieClip
 	// Frostfall
 	var ExposureProtectionValue: TextField;
 	var RainProtectionValue: TextField;
-
+	
 	var ButtonRect: MovieClip;
 	var ButtonRect_mc: MovieClip;
 	var CardList_mc: MovieClip;
@@ -66,16 +65,16 @@ class ItemCard extends MovieClip
 	var PrevFocus: MovieClip;
 	var QuantitySlider_mc: MovieClip;
 	var WeaponChargeMeter: MovieClip;
-
+	
 	var InputHandler: Function;
 	var dispatchEvent: Function;
-
+	
 	var ItemCardMeters: Object;
 	var LastUpdateObj: Object;
-
+	
 	var _bEditNameMode: Boolean;
 	var bFadedIn: Boolean;
-
+	
 	//Frostfall
 	public var currentList: TabularList;
 	public var currentListIndex: Number;
@@ -204,14 +203,13 @@ class ItemCard extends MovieClip
 	{
 		return LastUpdateObj;
 	}
-
+	
 	function set itemInfo(aUpdateObj: Object): Void
 	{
 		ItemCardMeters = new Array();
 		var strItemNameHtml: String = ItemName == undefined ? "" : ItemName.htmlText;
 		var _iItemType: Number = aUpdateObj.type;
-
-
+						
 		switch (_iItemType) {
 			case Inventory.ICT_ARMOR:
 				if (aUpdateObj.effects.length == 0)
@@ -225,11 +223,11 @@ class ItemCard extends MovieClip
 				SkillTextInstance.SetText(aUpdateObj.skillText);
 
 				//Frostfall
-				skse.Log("warmth " + currentList[currentListIndex].warmth + " coverage " + currentList[currentListIndex].coverage);
+				// skse.Log("ItemCard - warmth " + currentList[currentListIndex].warmth + " coverage " + currentList[currentListIndex].coverage);
 				ExposureProtectionValue.text = currentList[currentListIndex].warmth === undefined ? "" : currentList[currentListIndex].warmth;
 				RainProtectionValue.text = currentList[currentListIndex].coverage === undefined ? "" : currentList[currentListIndex].coverage;
 				break;
-
+				
 			case Inventory.ICT_WEAPON:
 				if (aUpdateObj.effects.length == 0) {
 					gotoAndStop("Weapons_reg");
@@ -251,8 +249,8 @@ class ItemCard extends MovieClip
 				WeaponEnchantedLabel.textAutoSize = "shrink";
 				WeaponEnchantedLabel.SetText(aUpdateObj.effects, true);
 				break;
-
-			case Inventory.ICT_BOOK:
+				
+			case Inventory.ICT_BOOK: 
 				if (aUpdateObj.description != undefined && aUpdateObj.description != "") {
 					gotoAndStop("Books_Description");
 					BookDescriptionLabel.SetText(aUpdateObj.description);
@@ -260,21 +258,21 @@ class ItemCard extends MovieClip
 					gotoAndStop("Books_reg");
 				}
 				break;
-
-			case Inventory.ICT_POTION:
+				
+			case Inventory.ICT_POTION: 
 				gotoAndStop("Potions_reg");
 				PotionsLabel.textAutoSize = "shrink";
 				PotionsLabel.SetText(aUpdateObj.effects, true);
 				SkillTextInstance.SetText(aUpdateObj.skillName == undefined ? "" : aUpdateObj.skillName);
 				break;
-
+				
 			case Inventory.ICT_FOOD:
 				gotoAndStop("Potions_reg");
 				PotionsLabel.textAutoSize = "shrink";
 				PotionsLabel.SetText(aUpdateObj.effects, true);
 				SkillTextInstance.SetText(aUpdateObj.skillName == undefined ? "" : aUpdateObj.skillName);
 				break;
-
+				
 			case Inventory.ICT_SPELL_DEFAULT:
 				gotoAndStop("Power_reg");
 				MagicEffectsLabel.SetText(aUpdateObj.effects, true);
@@ -291,7 +289,7 @@ class ItemCard extends MovieClip
 					MagicCostValue.SetText(aUpdateObj.spellCost.toString());
 				}
 				break;
-
+				
 			case Inventory.ICT_SPELL:
 				var bCastTime: Boolean = aUpdateObj.castTime == 0;
 				if (bCastTime)
@@ -308,7 +306,7 @@ class ItemCard extends MovieClip
 				else
 					MagicCostValue.SetText(aUpdateObj.spellCost.toString());
 				break;
-
+				
 			case Inventory.ICT_INGREDIENT:
 				gotoAndStop("Ingredients_reg");
 				for (var i: Number = 0; i < 4; i++) {
@@ -324,11 +322,11 @@ class ItemCard extends MovieClip
 					}
 				}
 				break;
-
+				
 			case Inventory.ICT_MISC:
 				gotoAndStop("Misc_reg");
 				break;
-
+				
 			case Inventory.ICT_SHOUT:
 				gotoAndStop("Shouts_reg");
 				var iLastWord: Number = 0;
@@ -367,7 +365,7 @@ class ItemCard extends MovieClip
 				ShoutEffectsLabel.SetText(aUpdateObj.effects, true);
 				ShoutCostValue.SetText(aUpdateObj.spellCost.toString());
 				break;
-
+				
 			case Inventory.ICT_ACTIVE_EFFECT:
 				gotoAndStop("ActiveEffects");
 				MagicEffectsLabel.html = true;
@@ -403,12 +401,12 @@ class ItemCard extends MovieClip
 					SecsText._alpha = 0;
 				}
 				break;
-
+				
 			case Inventory.ICT_SOUL_GEMS:
 				gotoAndStop("SoulGem");
 				SoulLevel.SetText(aUpdateObj.soulLVL);
 				break;
-
+				
 			case Inventory.ICT_LIST:
 				gotoAndStop("Item_list");
 				if (aUpdateObj.listItems != undefined) {
@@ -420,7 +418,7 @@ class ItemCard extends MovieClip
 					OpenListMenu();
 				}
 				break;
-
+				
 			case Inventory.ICT_CRAFT_ENCHANTING:
 			case Inventory.ICT_HOUSE_PART:
 				if (aUpdateObj.type == Inventory.ICT_HOUSE_PART) {
@@ -456,12 +454,12 @@ class ItemCard extends MovieClip
 					ItemCardMeters[Inventory.ICT_WEAPON] = new DeltaMeter(ChargeMeter_Weapon.MeterInstance);
 					WeaponDamageValue.SetText(aUpdateObj.damage);
 				}
-
+				
 				if (aUpdateObj.usedCharge == 0 && aUpdateObj.totalCharges == 0)
 					ItemCardMeters[Inventory.ICT_WEAPON].DeltaMeterMovieClip._parent._parent._alpha = 0;
 				else if (aUpdateObj.usedCharge != undefined)
 					ItemCardMeters[Inventory.ICT_WEAPON].SetPercent(aUpdateObj.usedCharge);
-
+				
 				if (aUpdateObj.effects != undefined && aUpdateObj.effects.length > 0) {
 					if (EnchantmentLabel != undefined)
 						EnchantmentLabel.SetText(aUpdateObj.effects, true);
@@ -477,13 +475,13 @@ class ItemCard extends MovieClip
 					Enchanting_Background._alpha = 0;
 				}
 				break;
-
+			
 			case Inventory.ICT_KEY:
 			case Inventory.ICT_NONE:
 			default:
 				gotoAndStop("Empty");
 		}
-
+		
 		SetupItemName(strItemNameHtml);
 		if (aUpdateObj.name != undefined) {
 			var strItemName: String = aUpdateObj.count != undefined && aUpdateObj.count > 1 ? aUpdateObj.name + " (" + aUpdateObj.count + ")" : aUpdateObj.name;
@@ -513,9 +511,9 @@ class ItemCard extends MovieClip
 		var iEnchantingSlider_yOffset = 147.3;
 		var iButtonRect_iOffset = 130;
 		var iButtonRect_iOffsetEnchanting = 166;
-
+		
 		switch (aActiveClip) {
-			case EnchantingSlider_mc:
+			case EnchantingSlider_mc: 
 				QuantitySlider_mc._y = -100;
 				ButtonRect._y = iButtonRect_iOffsetEnchanting;
 				EnchantingSlider_mc._y = iEnchantingSlider_yOffset;
@@ -525,8 +523,8 @@ class ItemCard extends MovieClip
 				EnchantingSlider_mc._alpha = 100;
 				CardList_mc._alpha = 0;
 				break;
-
-			case QuantitySlider_mc:
+				
+			case QuantitySlider_mc: 
 				QuantitySlider_mc._y = iQuantitySlider_yOffset;
 				ButtonRect._y = iButtonRect_iOffset;
 				EnchantingSlider_mc._y = -100;
@@ -536,8 +534,8 @@ class ItemCard extends MovieClip
 				EnchantingSlider_mc._alpha = 0;
 				CardList_mc._alpha = 0;
 				break;
-
-			case CardList_mc:
+				
+			case CardList_mc: 
 				QuantitySlider_mc._y = -100;
 				ButtonRect._y = -100;
 				EnchantingSlider_mc._y = -100;
@@ -547,8 +545,8 @@ class ItemCard extends MovieClip
 				EnchantingSlider_mc._alpha = 0;
 				CardList_mc._alpha = 100;
 				break;
-
-			case ButtonRect:
+				
+			case ButtonRect: 
 				QuantitySlider_mc._y = -100;
 				ButtonRect._y = iButtonRect_iOffset;
 				EnchantingSlider_mc._y = -100;
@@ -682,7 +680,7 @@ class ItemCard extends MovieClip
 	function handleInput(details: InputDetails, pathToFocus: Array): Boolean
 	{
 		var bHandledInput: Boolean = false;
-		if (pathToFocus.length > 0 && pathToFocus[0].handleInput != undefined)
+		if (pathToFocus.length > 0 && pathToFocus[0].handleInput != undefined) 
 			pathToFocus[0].handleInput(details, pathToFocus.slice(1));
 		if (InputHandler != undefined)
 			bHandledInput = InputHandler(details);
@@ -768,7 +766,7 @@ class ItemCard extends MovieClip
 
 	function onListMouseSelectionChange(event: Object): Void
 	{
-		if (event.keyboardOrMouse == 0)
+		if (event.keyboardOrMouse == 0) 
 			onListSelectionChange(event);
 	}
 
@@ -776,7 +774,7 @@ class ItemCard extends MovieClip
 	{
 		ItemCardMeters[Inventory.ICT_LIST].SetDeltaPercent(ItemList.selectedEntry.chargeAdded + LastUpdateObj.currentCharge);
 	}
-
+	
 	// Frostfall
 	public function ForceProtectionDisplay(warmth: Number, coverage: Number): Void
 	{

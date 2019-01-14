@@ -64,8 +64,11 @@ class CraftingMenu extends MovieClip
 	private var _subtypeName: String;
 
 	private var _handleInputRateLimiter: Boolean;
-
-
+	
+	//Frostfall
+	private var _fetchedRanges: Array;
+	
+	
   /* PROPERTIES */
 
 	public var AdditionalDescriptionHolder: MovieClip;
@@ -209,6 +212,10 @@ class CraftingMenu extends MovieClip
 		BottomBarInfo["Button" + CraftingMenu.AUX_BUTTON].addEventListener("click", this, "onAuxButtonPress");
 		BottomBarInfo["Button" + CraftingMenu.AUX_BUTTON].disabled = false;*/
 		
+		//Frostfall
+		_fetchedRanges = [];
+		ItemInfo.currentList = ItemList.entryList;
+		
 		ExitMenuRect.onPress = function ()
 		{
 			GameDelegate.call("CloseMenu", []);
@@ -256,11 +263,11 @@ class CraftingMenu extends MovieClip
 				navPanel.addButton({text: "$Order", controls: {namedKey: "Action_Double_Up"}});
 			}
 		}
-
+		
 		if (bCanCraft && ButtonText[CraftingMenu.CRAFT_BUTTON] != "") {
 			navPanel.addButton({text: ButtonText[CraftingMenu.CRAFT_BUTTON], controls: craftControls});
 		}
-
+		
 		if (bCanCraft && ButtonText[CraftingMenu.AUX_BUTTON] != "") {
 			navPanel.addButton({text: ButtonText[CraftingMenu.AUX_BUTTON], controls: auxControls});
 		}
@@ -608,6 +615,18 @@ class CraftingMenu extends MovieClip
 
 	private function onItemHighlightChange(event: Object): Void
 	{
+		//Frostfall
+		ItemInfo.currentListIndex = event.index;
+		var range = Math.floor(event.index / 5);
+		// skse.Log("CraftingMenu - Current range is " + range);
+		if (_fetchedRanges.indexOf(range) === -1 || _fetchedRanges.indexOf(range) === undefined) {
+			// skse.Log("CraftingMenu - Need to fetch range " + range);
+			var rangeMin = range * 5;
+			var rangeMax = (range * 5) + 4;
+			FetchProtectionDataForList(event.target.itemList._entryList, rangeMin, rangeMax);
+			_fetchedRanges.push(range);
+		}
+		
 		SetSelectedItem(event.index);
 		FadeInfoCard(event.index == -1);
 		UpdateButtonText();
@@ -623,6 +642,9 @@ class CraftingMenu extends MovieClip
 			GameDelegate.call("SetSelectedCategory", [CategoryList.CategoriesList.selectedIndex]);
 		}
 		
+		//Frostfall
+		// This is a deprecated call, deferred to onItemHighlightChange() instead - huge memory leak otherwise
+		// FetchProtectionDataForList(event.target.itemList._entryList);
 		onItemHighlightChange(event);
 	}
 
@@ -731,5 +753,68 @@ class CraftingMenu extends MovieClip
 		if (aiMouseButton == 0) {
 			onItemsListInputCatcherClick();
 		}
+	}
+	
+	//Frostfall
+	public function FetchProtectionDataForList(entryList: Array, rangeMin: Number, rangeMax: Number): Void
+	{
+		for(var i = rangeMin; i <= rangeMax; i++) {
+			// skse.Log("CraftingMenu - " + i + " : " + entryList[i]);
+			var entry = entryList[i];
+			// skse.Log("CraftingMenu - " + i + " : " + entry.formId);
+			if (entry.formType === 26) {
+				getEntryProtectionData(entry.text, i, Number(entry.formId));
+			};
+		};
+		// deprecated log item, event is not in context, and entry selection mechanism is unclear
+		// skse.Log("CraftingMenu - FormID: " + event.target.itemList.selectedEntry.formId);
+	}
+	
+	public function setEntryProtectionData(/* values */): Void
+	{
+		var index:Number = arguments[0];
+		var warmth:Number = arguments[1];
+		var coverage:Number = arguments[2];
+		// skse.Log("CraftingMenu - Receiving idx " + index + ", warmth " + warmth + ", coverage " + coverage);
+		var entry = ItemList.entryList[index];
+		entry["warmth"] = warmth;
+		entry["coverage"] = coverage;
+
+		var selectedEntry = ItemList.selectedEntry;
+		if (selectedEntry.formType === 26) {
+			var selectedIdx:Number = selectedEntry.itemIndex;
+			var entryFromSelected = ItemList.entryList[selectedIdx];
+			if (entryFromSelected["warmth"] !== undefined && entryFromSelected["coverage"] !== undefined) {
+				ItemInfo.ForceProtectionDisplay(entryFromSelected.warmth, entryFromSelected.coverage);
+			}
+		}
+		// skse.Log("CraftingMenu - Entry values are " + entry.warmth + " and " + entry.coverage);
+	}
+	
+	public function setEntryProtectionDataOnProcess(entryIndex: Number): Void
+	{
+		// skse.Log("CraftingMenu - setEntryProtectionDataOnProcess")
+		ItemInfo.currentListIndex = entryIndex;
+		var range = Math.floor(entryIndex / 5);
+		// skse.Log("CraftingMenu - Current range is " + range);
+		if (_fetchedRanges.indexOf(range) === -1 || _fetchedRanges.indexOf(range) === undefined) {
+			// skse.Log("CraftingMenu - Need to fetch range " + range);
+			var rangeMin = range * 5;
+			var rangeMax = (range * 5) + 4;
+			FetchProtectionDataForList(ItemList.entryList, rangeMin, rangeMax);
+			_fetchedRanges.push(range);
+		}
+	}
+	
+	private function getEntryProtectionData(entryName: String, entryIndex: Number, formId: Number) 
+	{
+		// skse.Log("CraftingMenu - sending " + entryIndex + " and " + formId);
+		skse.SendModEvent("Frost_OnSkyUIInvListGetEntryProtectionData", entryName, entryIndex, formId);
+	}
+	
+	private function onFrostfallInvalidateFetchedRangesOnProcess() 
+	{
+		_fetchedRanges = [];
+		setEntryProtectionDataOnProcess(ItemList.selectedIndex)
 	}
 }
