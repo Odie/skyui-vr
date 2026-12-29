@@ -19,7 +19,7 @@
 #include "skse64/GameMenus.h"
 
 #include "VRHookAPI.h"
-#include <initializer_list>
+#include <cstring>
 #include <list>
 #include <string>
 #include <unordered_set>
@@ -32,22 +32,29 @@ namespace ControllerStateHook {
 
    OpenVRHookManagerAPI* hookMgr = nullptr;
 
-   // When we receive ControllerState updates, send it over to Scaleform as needed.
+   constexpr vr::ETrackedControllerRole controllerRoles[] = {
+      vr::TrackedControllerRole_LeftHand, vr::TrackedControllerRole_RightHand
+   };
+
+   bool IsControllerIndex(vr::TrackedDeviceIndex_t index) {
+      return index != vr::k_unTrackedDeviceIndex_Hmd && index < vr::k_unMaxTrackedDeviceCount;
+   }
+
    bool ControllerStateCB(vr::TrackedDeviceIndex_t unControllerDeviceIndex, const vr::VRControllerState_t* pControllerState, uint32_t unControllerStateSize, vr::VRControllerState_t* pOutputControllerState) {
-      vr::IVRSystem* system = hookMgr->GetVRSystem();
+      if (!hookMgr || !pControllerState || unControllerStateSize < sizeof(*pControllerState) || !IsControllerIndex(unControllerDeviceIndex))
+         return true;
+
+      auto system = hookMgr->GetVRSystem();
       if (!system)
          return true;
 
-      vr::ETrackedControllerRole hand = vr::TrackedControllerRole_Invalid;
-
-      if (unControllerDeviceIndex == system->GetTrackedDeviceIndexForControllerRole(vr::ETrackedControllerRole::TrackedControllerRole_LeftHand)) {
-         hand = vr::TrackedControllerRole_LeftHand;
+      // Scaleform indexes its two hand states by role minus one.
+      for (auto role : controllerRoles) {
+         if (unControllerDeviceIndex == system->GetTrackedDeviceIndexForControllerRole(role)) {
+            DispatchControllerState(role, pControllerState);
+            break;
+         }
       }
-      else if (unControllerDeviceIndex == system->GetTrackedDeviceIndexForControllerRole(vr::ETrackedControllerRole::TrackedControllerRole_RightHand)) {
-         hand = vr::TrackedControllerRole_RightHand;
-      }
-
-      DispatchControllerState(hand, pControllerState);
       return true;
    }
 
@@ -181,27 +188,6 @@ namespace ControllerStateHook {
       }
    };
 
-   std::string GetControllerName() {
-      vr::COpenVRContext vrContext;
-      auto system = vrContext.VRSystem();
-      if (!system)
-         return "";
-
-      for (auto role : { vr::TrackedControllerRole_LeftHand, vr::TrackedControllerRole_RightHand }) {
-         auto controllerIdx = system->GetTrackedDeviceIndexForControllerRole(role);
-         if (controllerIdx == vr::k_unTrackedDeviceIndexInvalid)
-            continue;
-
-         char controllerType[vr::k_unMaxSettingsKeyLength] = {};
-         vr::ETrackedPropertyError err = vr::TrackedProp_NotYetAvailable;
-         auto length = system->GetStringTrackedDeviceProperty(controllerIdx, vr::Prop_ControllerType_String,
-            controllerType, sizeof(controllerType), &err);
-         if (err == vr::TrackedProp_Success && length > 1 && length <= sizeof(controllerType))
-            return std::string(controllerType, length - 1);
-      }
-      return "";
-   }
-
    class VRInputScaleform_ControllerType : public GFxFunctionHandler
    {
    public:
@@ -209,15 +195,29 @@ namespace ControllerStateHook {
       {
          ASSERT(args->numArgs == 0);
 
-         auto controllerName = GetControllerName();
-         if (controllerName.empty()) {
-            args->result->SetString("unknown");
-            return;
-         }
+         vr::COpenVRContext vrContext;
+         if (auto system = vrContext.VRSystem()) {
+            for (auto role : controllerRoles) {
+               auto controllerIdx = system->GetTrackedDeviceIndexForControllerRole(role);
+               if (!IsControllerIndex(controllerIdx))
+                  continue;
 
-         GFxValue val;
-         args->movie->CreateString(&val, controllerName.c_str());
-         *args->result = val;
+               char controllerType[vr::k_unMaxSettingsKeyLength] = {};
+               vr::ETrackedPropertyError err = vr::TrackedProp_NotYetAvailable;
+               auto length = system->GetStringTrackedDeviceProperty(controllerIdx, vr::Prop_ControllerType_String,
+                  controllerType, sizeof(controllerType), &err);
+               if (err != vr::TrackedProp_Success || length <= 1 || length > sizeof(controllerType))
+                  continue;
+
+               // OpenVR counts the terminating NUL in the property length.
+               if (std::memchr(controllerType, '\0', length) != controllerType + length - 1)
+                  continue;
+
+               args->movie->CreateString(args->result, controllerType);
+               return;
+            }
+         }
+         args->result->SetString("unknown");
       }
    };
 
