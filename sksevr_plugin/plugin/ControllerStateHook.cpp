@@ -19,9 +19,10 @@
 #include "skse64/GameMenus.h"
 
 #include "VRHookAPI.h"
+#include <initializer_list>
 #include <list>
+#include <string>
 #include <unordered_set>
-#include <assert.h>
 
 
 namespace ControllerStateHook {
@@ -34,7 +35,8 @@ namespace ControllerStateHook {
    // When we receive ControllerState updates, send it over to Scaleform as needed.
    bool ControllerStateCB(vr::TrackedDeviceIndex_t unControllerDeviceIndex, const vr::VRControllerState_t* pControllerState, uint32_t unControllerStateSize, vr::VRControllerState_t* pOutputControllerState) {
       vr::IVRSystem* system = hookMgr->GetVRSystem();
-      assert(system);
+      if (!system)
+         return true;
 
       vr::ETrackedControllerRole hand = vr::TrackedControllerRole_Invalid;
 
@@ -86,7 +88,7 @@ namespace ControllerStateHook {
       GFxValue		object;
       const char* methodName;
 
-      bool operator==(const ScaleformCallback& rhs)
+      bool operator==(const ScaleformCallback& rhs) const
       {
          return equalGFxValue(this->object, rhs.object) && (0 == strcmp(this->methodName, rhs.methodName));
       }
@@ -179,16 +181,25 @@ namespace ControllerStateHook {
       }
    };
 
-   std::string GetControllerName(vr::COpenVRContext* vrContext, vr::ETrackedControllerRole role, vr::ETrackedPropertyError* err) {
-      char controllerType[vr::k_unMaxSettingsKeyLength];
-      auto controllerIdx = vrContext->VRSystem()->GetTrackedDeviceIndexForControllerRole(vr::TrackedControllerRole_LeftHand);
-      vrContext->VRSystem()->GetStringTrackedDeviceProperty(controllerIdx, vr::Prop_ControllerType_String, controllerType, vr::k_unMaxSettingsKeyLength, err);
-
-      if (*err == vr::TrackedProp_Success) {
-         return controllerType;
-      }
-      else
+   std::string GetControllerName() {
+      vr::COpenVRContext vrContext;
+      auto system = vrContext.VRSystem();
+      if (!system)
          return "";
+
+      for (auto role : { vr::TrackedControllerRole_LeftHand, vr::TrackedControllerRole_RightHand }) {
+         auto controllerIdx = system->GetTrackedDeviceIndexForControllerRole(role);
+         if (controllerIdx == vr::k_unTrackedDeviceIndexInvalid)
+            continue;
+
+         char controllerType[vr::k_unMaxSettingsKeyLength] = {};
+         vr::ETrackedPropertyError err = vr::TrackedProp_NotYetAvailable;
+         auto length = system->GetStringTrackedDeviceProperty(controllerIdx, vr::Prop_ControllerType_String,
+            controllerType, sizeof(controllerType), &err);
+         if (err == vr::TrackedProp_Success && length > 1 && length <= sizeof(controllerType))
+            return std::string(controllerType, length - 1);
+      }
+      return "";
    }
 
    class VRInputScaleform_ControllerType : public GFxFunctionHandler
@@ -198,15 +209,8 @@ namespace ControllerStateHook {
       {
          ASSERT(args->numArgs == 0);
 
-         auto vrContext = vr::COpenVRContext();
-
-         vr::TrackedPropertyError err;
-         auto controllerName = GetControllerName(&vrContext, vr::TrackedControllerRole_LeftHand, &err);
-         if (err != vr::TrackedProp_Success) {
-            controllerName = GetControllerName(&vrContext, vr::TrackedControllerRole_RightHand, &err);
-         }
-
-         if (err != vr::TrackedProp_Success) {
+         auto controllerName = GetControllerName();
+         if (controllerName.empty()) {
             args->result->SetString("unknown");
             return;
          }
